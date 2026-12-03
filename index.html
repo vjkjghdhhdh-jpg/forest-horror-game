@@ -432,13 +432,14 @@ var swayF=0.3, lagF=0, lastYawF=0;
 var TXT={key:'امسك المفتاح',door:'افتح الباب',locked:'الباب مقفول',hide:'اختبي جوه الدولاب',out:'اطلع من الدولاب'};
 
 // ---------- sound (WebAudio, made on the start tap) ----------
-var ac=null, master=null, noiseBuf=null;
+var ac=null, master=null, noiseBuf=null, bedG=null;
 function initAudio(){
   if(ac)return;
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return;
   ac=new AC();
   master=ac.createGain();master.gain.value=0.7;master.connect(ac.destination);
+  bedG=ac.createGain();bedG.gain.value=1;bedG.connect(master);   // the wind and the drone go through here, so they can fade at the ending
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
   var d=noiseBuf.getChannelData(0);
   for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -449,15 +450,16 @@ function initAudio(){
   var lfo=ac.createOscillator();lfo.frequency.value=0.09;
   var lfoG=ac.createGain();lfoG.gain.value=0.05;
   lfo.connect(lfoG);lfoG.connect(wind.gain);
-  src.connect(lp);lp.connect(wind);wind.connect(master);
+  src.connect(lp);lp.connect(wind);wind.connect(bedG);
   src.start();lfo.start();
   // low drone
   [55,55.7,82.5].forEach(function(f,i){
     var o=ac.createOscillator();o.type=i===2?'sawtooth':'sine';o.frequency.value=f;
     var fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=200;
     var g=ac.createGain();g.gain.value=i===2?0.012:0.03;
-    o.connect(fl);fl.connect(g);g.connect(master);o.start();
+    o.connect(fl);fl.connect(g);g.connect(bedG);o.start();
   });
+  muInit();
 }
 function thump(vol,f,dur,delay){
   if(!ac)return;
@@ -496,6 +498,148 @@ function chime(){
     o.connect(g);g.connect(master);o.start(t);o.stop(t+1.7);
   });
 }
+
+// ---------- music (procedural, no files): a low eerie ambient bed, and a chase theme that comes up when he is after you ----------
+// the ambient part is a slow dissonant pad and sparse bell notes with an echo; indoors it is darker and quieter, outside brighter.
+// the chase part is a fast low pulse with a heartbeat and ticks, and tense stingers. the chase fades in when he hunts or comes near,
+// and fades back to ambient after he has been quiet for a few seconds. nothing is shown on screen.
+var MU={out:null,ambG:null,ambF:null,ambN:null,echo:null,chs:null,timer:0,
+  outdoor:false,chaseOn:false,tail:99,safeT:99,nextAmb:0,nextStep:0,step:0,nextSting:0,ended:false};
+var CH_STEP=0.2;                                    // seconds between the fast pulse notes
+var CH_BASS=[55,55,58.27,55,55,82.41,55,43.65];     // A A B-flat A A E A F: the B-flat is the sour note
+var AMB_NOTES=[220,246.94,261.63,311.13,329.63,392,415.3,440];
+function muInit(){
+  var now=ac.currentTime;
+  MU.out=ac.createGain();MU.out.gain.value=1;MU.out.connect(master);
+  // ambient: a pad through a lowpass (darker indoors), and the bell notes, which also go into the echo
+  MU.ambG=ac.createGain();MU.ambG.gain.value=1;MU.ambG.connect(MU.out);
+  MU.ambF=ac.createBiquadFilter();MU.ambF.type='lowpass';MU.ambF.frequency.value=380;MU.ambF.Q.value=0.6;MU.ambF.connect(MU.ambG);
+  // a dissonant pad: A2 with a B-flat beside it, E3 and A3, each swelling on its own slow cycle
+  [[110,0.014,0.031,'sine'],[116.54,0.006,0.023,'triangle'],[164.81,0.011,0.041,'sine'],[220.5,0.007,0.053,'triangle']].forEach(function(p){
+    var o=ac.createOscillator();o.type=p[3];o.frequency.value=p[0];
+    var g=ac.createGain();g.gain.value=p[1];
+    var lfo=ac.createOscillator();lfo.frequency.value=p[2];
+    var lg=ac.createGain();lg.gain.value=p[1]*0.7;
+    lfo.connect(lg);lg.connect(g.gain);
+    o.connect(g);g.connect(MU.ambF);
+    o.start(now);lfo.start(now);
+  });
+  MU.ambN=ac.createGain();MU.ambN.gain.value=1;MU.ambN.connect(MU.ambF);
+  MU.echo=ac.createDelay(1.5);MU.echo.delayTime.value=0.47;
+  var ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=1200;
+  var fb=ac.createGain();fb.gain.value=0.45;
+  var eo=ac.createGain();eo.gain.value=0.7;
+  MU.ambN.connect(MU.echo);MU.echo.connect(ef);ef.connect(fb);fb.connect(MU.echo);ef.connect(eo);eo.connect(MU.ambG);
+  // the chase bus: silent until he comes
+  MU.chs=ac.createGain();MU.chs.gain.value=0;MU.chs.connect(MU.out);
+  MU.nextAmb=now+2.5;MU.nextStep=now+0.1;MU.nextSting=0;
+  MU.timer=setInterval(muTick,50);
+}
+// one soft bell note at time t
+function muBell(f,t,vol,dur,wave,dest){
+  var o=ac.createOscillator();o.type=wave;o.frequency.value=f;
+  var g=ac.createGain();
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.3);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+0.1);
+}
+function muAmbNote(t){
+  var f=AMB_NOTES[Math.floor(Math.random()*AMB_NOTES.length)];
+  if(MU.outdoor&&Math.random()<0.4)f*=2;
+  muBell(f,t,MU.outdoor?0.05:0.04,rf(3,5),'sine',MU.ambN);
+  if(Math.random()<0.35)muBell(f*1.0595,t+rf(0.1,0.4),0.03,rf(2.5,4),'triangle',MU.ambN);   // a semitone up: a sour touch
+}
+// a low thump, for the heartbeat
+function muBoom(t,f,dur,vol){
+  var o=ac.createOscillator();o.type='sine';
+  o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.55,t+dur);
+  var g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(MU.chs);o.start(t);o.stop(t+dur+0.05);
+}
+// one step of the fast pulse: a sawtooth bass through a closing filter, a heartbeat on every half bar, a tick of noise between
+function muChaseStep(t,i){
+  var o=ac.createOscillator();o.type='sawtooth';o.frequency.value=CH_BASS[i%8];
+  var fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=2;
+  fl.frequency.setValueAtTime(330,t);fl.frequency.exponentialRampToValueAtTime(150,t+0.17);
+  var g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.1,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+0.17);
+  o.connect(fl);fl.connect(g);g.connect(MU.chs);o.start(t);o.stop(t+0.2);
+  if(i%4===0)muBoom(t,64,0.26,0.2);
+  if(i%2===1){
+    var s=ac.createBufferSource();s.buffer=noiseBuf;
+    var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=4500;
+    var hg=ac.createGain();hg.gain.setValueAtTime(0.04,t);hg.gain.exponentialRampToValueAtTime(0.0001,t+0.035);
+    s.connect(hp);hp.connect(hg);hg.connect(MU.chs);s.start(t,Math.random()*1.5);s.stop(t+0.05);
+  }
+}
+// a tense stinger: a rising sweep, then a short cluster of notes that clash
+function muSting(t){
+  var o=ac.createOscillator();o.type='sawtooth';
+  o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(620,t+1.2);
+  var fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=3;
+  fl.frequency.setValueAtTime(260,t);fl.frequency.exponentialRampToValueAtTime(2000,t+1.2);
+  var g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.06,t+1.0);g.gain.exponentialRampToValueAtTime(0.0001,t+1.3);
+  o.connect(fl);fl.connect(g);g.connect(MU.chs);o.start(t);o.stop(t+1.35);
+  [233.08,246.94,329.63].forEach(function(f){muBell(f,t+1.25,0.035,1.1,'triangle',MU.chs);});
+}
+// the scheduler: every 50 ms it writes the notes that fall in the next quarter second, on the audio clock
+function muTick(){
+  if(!MU.out||MU.ended||!ac||ac.state!=='running')return;
+  var now=ac.currentTime,LOOK=0.25;
+  if(MU.nextAmb<now)MU.nextAmb=now+0.05;
+  while(MU.nextAmb<now+LOOK){muAmbNote(MU.nextAmb);MU.nextAmb+=MU.outdoor?rf(3.5,7):rf(6,11);}
+  if(MU.tail<3){
+    if(MU.nextStep<now)MU.nextStep=now+0.05;
+    while(MU.nextStep<now+LOOK){muChaseStep(MU.nextStep,MU.step);MU.nextStep+=CH_STEP;MU.step++;}
+  }
+  if(MU.chaseOn&&now>=MU.nextSting){muSting(now+0.02);MU.nextSting=now+rf(4.5,7);}
+}
+// he is after you: in the forest he is lunging, in the house or the street he is chasing, attacking, or close (and you are not hidden)
+function muChasing(){
+  if(hidden)return false;
+  if(state==='ambush')return true;
+  if(state!=='house'&&state!=='outside')return false;
+  if(!KL.on)return false;
+  if(KL.mode==='chase'||KL.mode==='attack'||KL.mode==='retreat')return true;
+  return Math.hypot(px-KL.x,pz-KL.z)<6.5;
+}
+// every frame: the chase fades in and out (it stays up 2.5 s after he is gone, so it does not flicker), the ambient goes darker indoors, and the ending fades all of it
+function musicFrame(dt){
+  if(!MU.out)return;
+  var now=ac.currentTime;
+  if(state==='ending'){
+    if(!MU.ended){MU.ended=true;MU.out.gain.setTargetAtTime(0,now,0.9);bedG.gain.setTargetAtTime(0,now,1.0);}
+    return;
+  }
+  if(MU.ended){
+    // a new game: bring it back quietly
+    MU.ended=false;MU.chaseOn=false;MU.tail=99;MU.safeT=99;MU.chs.gain.cancelScheduledValues(now);MU.chs.gain.setValueAtTime(0,now);
+    MU.ambG.gain.setValueAtTime(1,now);MU.out.gain.setTargetAtTime(1,now,0.15);bedG.gain.setTargetAtTime(1,now,0.15);
+  }
+  var want=muChasing();
+  if(want)MU.safeT=0;else MU.safeT+=dt;
+  var on=want||MU.safeT<2.5;
+  if(on!==MU.chaseOn){
+    MU.chaseOn=on;
+    if(on){MU.nextSting=now+0.15;MU.chs.gain.setTargetAtTime(0.85,now,0.4);MU.ambG.gain.setTargetAtTime(0.5,now,0.6);}
+    else{MU.chs.gain.setTargetAtTime(0,now,0.9);MU.ambG.gain.setTargetAtTime(1,now,1.5);}
+  }
+  if(on)MU.tail=0;else MU.tail+=dt;
+  var outdoor=(state==='forest'||state==='ambush'||state==='outside');
+  if(outdoor!==MU.outdoor){MU.outdoor=outdoor;MU.ambF.frequency.setTargetAtTime(outdoor?900:380,now,1.2);}
+}
+// the first touch starts the sound (phones only allow audio after a touch); a touch after the page was hidden brings it back
+function muUnlock(){
+  if(!ac){initAudio();return;}
+  if(ac.state==='suspended'&&!document.hidden)ac.resume().catch(function(){});
+}
+function muPause(){if(ac&&ac.state==='running')ac.suspend().catch(function(){});}
+// phones grant the right to play sound when a touch lifts, not when it lands, so unlock on the release
+['pointerup','touchend','click','keydown'].forEach(function(ev){document.addEventListener(ev,muUnlock,true);});
+document.addEventListener('visibilitychange',function(){
+  if(!ac)return;
+  if(document.hidden)muPause();
+  else if(ac.state==='suspended')ac.resume().catch(function(){});
+});
+window.addEventListener('pagehide',muPause);
 
 // ---------- touch input: a joystick on the left half, look-drag on the right ----------
 var joy={x:0,y:0}, joyId=null, joyX0=0, joyY0=0, lookId=null, lastX=0, lastY=0;
@@ -1363,6 +1507,7 @@ function update(dt){
     else{actBtn.hidden=true;}
   }
   updateGuide();
+  musicFrame(dt);
 }
 
 var last=performance.now()/1000;
