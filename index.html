@@ -5863,6 +5863,7 @@ function enterRoom(){
 }
 function reset(){
   resetAll();
+  chaseLoopStart();
   paused=false;torchBtn.hidden=false;exitBtn.hidden=false;
   state='forest';running=true;triggered=false;danger=false;impacted=false;
   yaw=0;pitch=0;px=0;pz=10;bobT=0;walk=0;shake=0;blackT=0;endT=0;walkT=0;forestT=0;
@@ -6381,6 +6382,35 @@ function chaserLine(){
   voiceSay(CHASE_LINES[chaserN].clip,CHASE_LINES[chaserN].t);
   chaserN++;
 }
+// the chaser's voice keeps calling while the chase is on: the two male chase lines repeat, a few seconds apart, from the game start until he gives up at the street
+// a loop clip never cuts a story or game line: it waits while one is playing or queued, and it plays through the chase bus
+var CHL={on:false,i:0,next:0,g:null,src:null,plays:0,last:-1};
+function chaseLoopStart(){
+  if(!ac||!master)return;
+  if(CHL.src){var old=CHL.src;CHL.src=null;old.onended=null;try{old.stop();}catch(e){}}
+  if(!CHL.g){CHL.g=ac.createGain();CHL.g.gain.value=0.6;CHL.g.connect(master);}
+  CHL.on=true;CHL.i=0;CHL.plays=0;CHL.next=ac.currentTime+1.0;
+  CHL.g.gain.cancelScheduledValues(ac.currentTime);CHL.g.gain.setValueAtTime(0.6,ac.currentTime);
+}
+function chaseLoopStop(){
+  CHL.on=false;
+  // no new line starts; the line already playing fades out, it is not cut
+  if(ac&&CHL.g){CHL.g.gain.cancelScheduledValues(ac.currentTime);CHL.g.gain.setTargetAtTime(0,ac.currentTime,0.5);}
+}
+function chaseLoopFrame(){
+  if(!CHL.on||!ac||!CHL.g)return;
+  var now=ac.currentTime;
+  if(narSrc||VQ.length){CHL.next=now+0.5;return;}
+  if(now<CHL.next)return;
+  var clip=CHASE_LINES[CHL.i%CHASE_LINES.length].clip;CHL.i++;
+  var b=narBufs[clip];
+  if(!b){CHL.next=now+1;return;}
+  var src=ac.createBufferSource();src.buffer=b;src.connect(CHL.g);
+  src.start(now+0.02);
+  CHL.src=src;CHL.plays++;CHL.last=clip;
+  src.onended=function(){if(CHL.src===src)CHL.src=null;try{src.disconnect();}catch(e){}};
+  CHL.next=now+0.02+b.duration+rf(1.8,3.0);
+}
 (function buildMother(){
   var g=exitG;
   var iron=new T.MeshLambertMaterial({color:0x2b2b30,flatShading:true});
@@ -6602,7 +6632,9 @@ function startHouse(){
 function enterOutside(x,z,yw){
   state='outside';showWorld('outside');
   px=x;pz=z;yaw=yw;pitch=0;stage3T=0;hidden=false;
-  activateKillerAt(3.8,-19,3.1,'chase');
+  // the chase ends at the street: he goes back to the house, leaves you alone, and does not follow again
+  chaseLoopStop();
+  deactivateKiller();
 }
 function toOutside(){
   CP={stage:'outside',x:0,z:-14.5,yaw:Math.PI};
@@ -6818,6 +6850,7 @@ function updateHp(){
 }
 function startEnding(){
   state='ending';endT=0;hidden=false;
+  chaseLoopStop();
   deactivateKiller();
   blackEl.classList.add('on');
   actBtn.hidden=true;lastTarget=null;capEl.classList.remove('on');
@@ -7045,6 +7078,7 @@ function update(dt){
     if(doorOpen&&pz<-3.1&&!pendingCut)cut(startHouse);
   }
   voiceDrain();
+  chaseLoopFrame();
   if(pendingCut)cutUpdate(dt);
   if(state==='house'||state==='outside')houseUpdate(dt);
   goalAndHp();
