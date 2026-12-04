@@ -58,6 +58,16 @@ main{position:fixed;inset:0;margin:0;min-width:0}
 .guide svg{width:50px;height:50px;transition:transform .2s ease;filter:drop-shadow(0 0 6px rgba(255,178,87,.9))}
 .guide span{background:rgba(0,0,0,.65);padding:.2rem .8rem;border-radius:999px;white-space:nowrap}
 #hp{left:50%;transform:translateX(-50%);cursor:default;pointer-events:none;border-color:#7a2a2e;color:var(--ink);letter-spacing:.08em}
+.menu{display:flex;flex-direction:column;align-items:center;gap:.8rem;margin:.3rem 0 .2rem}
+.menu .btn{min-width:250px}
+.field{font-size:1.2rem;font-weight:700;color:var(--ink)}
+.vol{width:min(78vw,340px);height:44px;margin:0;accent-color:var(--warm);touch-action:pan-x}
+.chip.round{width:44px;min-width:44px;padding:0;justify-content:center}
+.chip.round svg{width:24px;height:24px}
+#gear{top:calc(60px + env(safe-area-inset-top));inset-inline-end:calc(10px + env(safe-area-inset-right));min-width:44px}
+.torch{position:absolute;right:calc(292px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:60px;height:60px;padding:0;border-radius:50%;border:2px solid var(--warm);background:rgba(7,9,10,.9);color:var(--warm);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:0 0 12px rgba(255,178,87,.25)}
+.torch svg{width:30px;height:30px}
+.torch.off{color:var(--muted);border-color:var(--muted);box-shadow:none}
 /* phone held upright: the goal line runs full width above the action button, the HP chip drops to its own row */
 @media (orientation:portrait){
   .chip{font-size:.92rem;padding:0 11px}
@@ -74,6 +84,8 @@ main{position:fixed;inset:0;margin:0;min-width:0}
   .cap{top:52px}
   .guide{top:108px}
   .layer{gap:.6rem}
+  .menu{gap:.5rem}
+  .goal{max-width:calc(100% - 370px)}
 }
 </style>
 </head>
@@ -85,10 +97,15 @@ main{position:fixed;inset:0;margin:0;min-width:0}
     <h2 class="big">الغابة</h2>
     <p class="sub">امشي ناحية النور اللي في الآخر. وخد بالك من الصوت.</p>
     <p class="sub">الجويستيك على الشمال، واسحب على اليمين عشان تبص. الزرار الكبير بيظهر لما تقرب من حاجة تتعمل.</p>
-    <button class="btn start" id="start" type="button">ابدأ</button>
-    <p class="small">الصوت بيشتغل بعد ما تضغط ابدأ</p>
+    <div class="menu">
+      <button class="btn start" id="start" type="button">ابدأ اللعب</button>
+      <button class="btn" id="setBtn" type="button">الإعدادات</button>
+    </div>
+    <p class="small">الصوت بيشتغل أول ما تضغط ابدأ اللعب</p>
     <p class="sub" id="deskNote" hidden>اللعبة دي للموبايل بس. افتحها من تليفونك.</p>
   </div>
+  <button class="chip round" id="gear" type="button" aria-label="الإعدادات" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+  <button class="torch" id="torch" type="button" aria-label="الكشاف" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h10v3l-1.5 2v3h-7V7L7 5zM8.5 11h7l1 2v7a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-7zM10 2.5h4V4h-4z"/></svg></button>
   <div class="cap" id="caption" role="status" aria-live="polite"></div>
   <div class="flash" id="flash"></div>
   <div class="black" id="black"></div>
@@ -104,6 +121,13 @@ main{position:fixed;inset:0;margin:0;min-width:0}
     <p class="sub">نزلت تحت البيت، ولقيت المفاتيح، وعديت الباب الأحمر، ومشيت لحد ما طلعت برا. الصبح طلع، ولقيت عربية مستنياك ونورها مولّع. ركبتها وقفلت الباب ورايا، وفضلت باصص في المراية لحد ما الغابة اختفت.</p>
     <p class="small" id="stats">نهاية اللعبة<br>الشخصية: Rod من عالم Ice Scream، شخصية من معجبين للاستخدام غير التجاري (مشروع معجبين، مش للبيع)</p>
     <button class="btn" id="again" type="button">العب تاني</button>
+  </div>
+  <div class="layer" id="settings" hidden>
+    <h2 class="big">الإعدادات</h2>
+    <label class="field" for="vol">الصوت العام: <span id="volVal">70</span></label>
+    <input class="vol" id="vol" type="range" min="0" max="100" step="1" value="70">
+    <p class="small">الاختيار بيتحفظ على تليفونك</p>
+    <button class="btn" id="back" type="button">رجوع</button>
   </div>
 </div>
 </main>
@@ -194,6 +218,20 @@ function halo(parent,x,y,z,s,stops,op){
   var sp=new T.Sprite(new T.SpriteMaterial({map:glowTex(stops),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:op==null?1:op}));
   sp.position.set(x,y,z);sp.scale.set(s,s,1);sp.renderOrder=4;parent.add(sp);return sp;
 }
+// a visible torch beam for a figure: a faint cone that starts at the hand (origin) and opens out along +z, with a glow at the lens
+function figBeam(parent,x,y,z,len,ang,op){
+  var far=Math.tan(ang)*len;
+  var geo=new T.CylinderGeometry(far,0.03,len,18,1,true);
+  geo.rotateX(Math.PI/2);
+  var m=new T.Mesh(geo,new T.MeshBasicMaterial({
+    color:0xffe0a8,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide,
+    blending:T.AdditiveBlending,fog:false,
+    alphaMap:glowTex([[0,'#000'],[0.35,'#222'],[0.7,'#888'],[1,'#fff']],true)
+  }));
+  m.position.set(x,y,z+len/2);m.renderOrder=2;parent.add(m);
+  halo(parent,x,y,z+0.04,0.26,[[0,'rgba(255,248,225,1)'],[0.3,'rgba(255,220,160,0.55)'],[1,'rgba(255,190,110,0)']],1);
+  return m;
+}
 var beamLen=BEAM.reach*0.8, beamFar=Math.tan(BEAM.angle)*beamLen;
 var coneGeo=new T.CylinderGeometry(beamFar,0.025,beamLen,20,1,true);
 coneGeo.rotateX(-Math.PI/2);
@@ -212,6 +250,15 @@ var lensGlow=new T.Sprite(new T.SpriteMaterial({
 lensGlow.position.set(0,0,-0.27);lensGlow.scale.set(0.3,0.3,1);
 lensGlow.renderOrder=3;
 flashG.add(lensGlow);
+// the torch button: on by default; off takes the beam away and leaves the forest dark
+var torchOn=true, torchBtn=$('torch');
+function setTorch(on){
+  torchOn=on;
+  torch.visible=on;cone.visible=on;lensGlow.visible=on;
+  torchBtn.classList.toggle('off',!on);
+  torchBtn.setAttribute('aria-pressed',on?'true':'false');
+}
+torchBtn.addEventListener('click',function(e){e.stopPropagation();setTorch(!torchOn);});
 
 // seeded layout so the forest is the same every time
 var seed=20261203;
@@ -360,6 +407,15 @@ var ROD_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAMQCAYAAAAZ+eiNA
   // a faint pale glow behind him and a little light on him, so he can be seen in the dark
   halo(g,0,1.25,-0.5,2.6,[[0,'rgba(170,190,225,0.7)'],[0.5,'rgba(110,130,180,0.2)'],[1,'rgba(90,110,160,0)']],0.85);
   var figLight=new T.PointLight(0xffe0bd,0.8,6,2);figLight.position.set(0,1.8,1.2);g.add(figLight);
+  // Rod's torch in his right hand: a real spot (no shadow) that points the way he faces, plus a visible beam.
+  // the spot lives in its own group at the scene level, copied from Rod every frame, so it never switches on and off with the figure
+  var rodRoot=new T.Group();scene.add(rodRoot);fig.rodRoot=rodRoot;
+  var rodHold=new T.Group();rodHold.position.set(0.3,1.12,0.12);rodHold.rotation.x=0.08;rodRoot.add(rodHold);
+  var rodSpot=new T.SpotLight(0xffe2b4,0,26,0.42,0.6,2);
+  rodSpot.position.set(0,0,0);rodSpot.target.position.set(0,0,6);
+  rodHold.add(rodSpot);rodHold.add(rodSpot.target);
+  fig.rodSpot=rodSpot;
+  fig.rodCone=figBeam(rodHold,0,0,0,9,0.42,0.09);
   // the picture turns about its feet (the group's origin), so the sway and the surge come from the ground up
   var inner=new T.Group();g.add(inner);
   fig.inner=inner;
@@ -433,12 +489,21 @@ var TXT={key:'امسك المفتاح',door:'افتح الباب',locked:'الب
 
 // ---------- sound (WebAudio, made on the start tap) ----------
 var ac=null, master=null, noiseBuf=null, bedG=null;
+// the master volume (0 to 100) from the settings, kept on the phone; 100 is the loudness the game always had
+var VOL_KEY='forest-master-volume', vol=100;
+try{var sv=parseInt(localStorage.getItem(VOL_KEY),10);if(sv>=0&&sv<=100)vol=sv;}catch(err){}
+function volGain(){return vol/100*0.7;}
+function setVol(v){
+  vol=Math.max(0,Math.min(100,Math.round(v)));
+  try{localStorage.setItem(VOL_KEY,String(vol));}catch(err){}
+  if(master&&ac)master.gain.setTargetAtTime(volGain(),ac.currentTime,0.05);
+}
 function initAudio(){
   if(ac)return;
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return;
   ac=new AC();
-  master=ac.createGain();master.gain.value=0.7;master.connect(ac.destination);
+  master=ac.createGain();master.gain.value=volGain();master.connect(ac.destination);
   bedG=ac.createGain();bedG.gain.value=1;bedG.connect(master);   // the wind and the drone go through here, so they can fade at the ending
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
   var d=noiseBuf.getChannelData(0);
@@ -503,11 +568,13 @@ function chime(){
 // the ambient part is a slow dissonant pad and sparse bell notes with an echo; indoors it is darker and quieter, outside brighter.
 // the chase part is a fast low pulse with a heartbeat and ticks, and tense stingers. the chase fades in when he hunts or comes near,
 // and fades back to ambient after he has been quiet for a few seconds. nothing is shown on screen.
-var MU={out:null,ambG:null,ambF:null,ambN:null,echo:null,chs:null,timer:0,
-  outdoor:false,chaseOn:false,tail:99,safeT:99,nextAmb:0,nextStep:0,step:0,nextSting:0,ended:false};
-var CH_STEP=0.2;                                    // seconds between the fast pulse notes
-var CH_BASS=[55,55,58.27,55,55,82.41,55,43.65];     // A A B-flat A A E A F: the B-flat is the sour note
-var AMB_NOTES=[220,246.94,261.63,311.13,329.63,392,415.3,440];
+var MU={out:null,ambG:null,ambF:null,ambN:null,echo:null,chs:null,dist:null,timer:0,
+  outdoor:false,chaseOn:false,tail:99,safeT:99,nextAmb:0,nextStep:0,step:0,nextSting:0,nextScreech:0,nextFx:0,ended:false};
+var CH_STEP=0.19;                                   // seconds between the fast pulse notes
+var CH_BASS=[41.2,41.2,43.65,41.2,41.2,49,41.2,38.91];  // E E F E E G# E D-flat: the F and the D-flat are the sour notes
+var AMB_NOTES=[207.65,233.08,246.94,277.18,311.13,349.23,369.99,392];   // a darker set with a minor second and a tritone in it
+// a hard clip curve for the chase bus: it makes the low pulses grainy and distorted
+function distCurve(k){var n=1024,c=new Float32Array(n);for(var i=0;i<n;i++){var x=i*2/n-1;c[i]=Math.tanh(k*x)/Math.tanh(k);}return c;}
 function muInit(){
   var now=ac.currentTime;
   MU.out=ac.createGain();MU.out.gain.value=1;MU.out.connect(master);
@@ -524,15 +591,26 @@ function muInit(){
     o.connect(g);g.connect(MU.ambF);
     o.start(now);lfo.start(now);
   });
+  // a sub rumble under the pad: two low sines a hair apart, so they beat and swell slowly
+  [[36.7,0.02,0.04],[38.4,0.016,0.07]].forEach(function(p){
+    var o=ac.createOscillator();o.type='sine';o.frequency.value=p[0];
+    var g=ac.createGain();g.gain.value=p[1];
+    var lfo=ac.createOscillator();lfo.frequency.value=p[2];
+    var lg=ac.createGain();lg.gain.value=p[1]*0.6;
+    lfo.connect(lg);lg.connect(g.gain);
+    o.connect(g);g.connect(MU.ambG);o.start(now);lfo.start(now);
+  });
   MU.ambN=ac.createGain();MU.ambN.gain.value=1;MU.ambN.connect(MU.ambF);
   MU.echo=ac.createDelay(1.5);MU.echo.delayTime.value=0.47;
   var ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=1200;
   var fb=ac.createGain();fb.gain.value=0.45;
   var eo=ac.createGain();eo.gain.value=0.7;
   MU.ambN.connect(MU.echo);MU.echo.connect(ef);ef.connect(fb);fb.connect(MU.echo);ef.connect(eo);eo.connect(MU.ambG);
-  // the chase bus: silent until he comes
-  MU.chs=ac.createGain();MU.chs.gain.value=0;MU.chs.connect(MU.out);
-  MU.nextAmb=now+2.5;MU.nextStep=now+0.1;MU.nextSting=0;
+  // the chase bus: silent until he comes, then it runs through a distortion so the pulses hit hard
+  MU.chs=ac.createGain();MU.chs.gain.value=0;
+  MU.dist=ac.createWaveShaper();MU.dist.curve=distCurve(4);MU.dist.oversample='2x';
+  MU.chs.connect(MU.dist);MU.dist.connect(MU.out);
+  MU.nextAmb=now+2.5;MU.nextStep=now+0.1;MU.nextSting=0;MU.nextFx=now+4;MU.nextScreech=0;
   MU.timer=setInterval(muTick,50);
 }
 // one soft bell note at time t
@@ -548,21 +626,62 @@ function muAmbNote(t){
   muBell(f,t,MU.outdoor?0.05:0.04,rf(3,5),'sine',MU.ambN);
   if(Math.random()<0.35)muBell(f*1.0595,t+rf(0.1,0.4),0.03,rf(2.5,4),'triangle',MU.ambN);   // a semitone up: a sour touch
 }
-// a low thump, for the heartbeat
+// ambient: a distant whisper, a murmur of filtered noise that wobbles, too far to make out
+function muWhisper(t){
+  var dur=rf(2.2,3.4);
+  var s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;
+  var bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=6;
+  bp.frequency.setValueAtTime(rf(800,1300),t);bp.frequency.linearRampToValueAtTime(rf(1500,2600),t+dur);
+  var g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.011,t+0.8);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  var am=ac.createOscillator();am.frequency.value=rf(4,8);
+  var amG=ac.createGain();amG.gain.value=0.005;
+  am.connect(amG);amG.connect(g.gain);
+  s.connect(bp);bp.connect(g);g.connect(MU.ambG);
+  s.start(t,Math.random()*1.5);am.start(t);s.stop(t+dur+0.1);am.stop(t+dur+0.1);
+}
+// ambient: a creak of wood, a low triangle that slides up and goes quiet
+function muCreak(t){
+  var dur=rf(1.6,2.6);
+  var o=ac.createOscillator();o.type='triangle';
+  o.frequency.setValueAtTime(rf(80,100),t);o.frequency.linearRampToValueAtTime(rf(130,170),t+dur);
+  var g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.02,t+dur*0.35);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(MU.ambG);o.start(t);o.stop(t+dur+0.05);
+}
+// ambient: a sparse low sting, two notes a semitone apart that sound for a long time and then fall silent
+function muLowSting(t){
+  var f=rf(130,150);
+  muBell(f,t,0.03,rf(5,7),'sine',MU.ambG);
+  muBell(f*1.0595,t+0.05,0.022,rf(5,7),'sine',MU.ambG);
+}
+// a low thump, for the heartbeat and the pounding drum
 function muBoom(t,f,dur,vol){
   var o=ac.createOscillator();o.type='sine';
   o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.55,t+dur);
   var g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(g);g.connect(MU.chs);o.start(t);o.stop(t+dur+0.05);
 }
-// one step of the fast pulse: a sawtooth bass through a closing filter, a heartbeat on every half bar, a tick of noise between
+// chase: a screech that climbs, two saw voices a semitone apart through a sweeping band, like strings dragged up
+function muScreech(t){
+  var dur=2.7;
+  var g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.022,t+0.4);g.gain.setValueAtTime(0.022,t+2.0);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  var bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=4;
+  bp.frequency.setValueAtTime(900,t);bp.frequency.exponentialRampToValueAtTime(3200,t+dur);
+  bp.connect(g);g.connect(MU.chs);
+  [330,349.2].forEach(function(f0){
+    var o=ac.createOscillator();o.type='sawtooth';
+    o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*3.1,t+dur);
+    o.connect(bp);o.start(t);o.stop(t+dur+0.05);
+  });
+}
+// one step of the fast pulse: a sawtooth bass through a closing filter, a heartbeat (lub and a softer dub), a tick of noise between
 function muChaseStep(t,i){
   var o=ac.createOscillator();o.type='sawtooth';o.frequency.value=CH_BASS[i%8];
   var fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=2;
   fl.frequency.setValueAtTime(330,t);fl.frequency.exponentialRampToValueAtTime(150,t+0.17);
   var g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.1,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+0.17);
   o.connect(fl);fl.connect(g);g.connect(MU.chs);o.start(t);o.stop(t+0.2);
-  if(i%4===0)muBoom(t,64,0.26,0.2);
+  if(i%4===0)muBoom(t,58,0.3,0.26);
+  if(i%4===2)muBoom(t,62,0.22,0.12);
   if(i%2===1){
     var s=ac.createBufferSource();s.buffer=noiseBuf;
     var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=4500;
@@ -586,11 +705,19 @@ function muTick(){
   var now=ac.currentTime,LOOK=0.25;
   if(MU.nextAmb<now)MU.nextAmb=now+0.05;
   while(MU.nextAmb<now+LOOK){muAmbNote(MU.nextAmb);MU.nextAmb+=MU.outdoor?rf(3.5,7):rf(6,11);}
+  // the unsettling ambient bits come at irregular gaps: a whisper, a creak, or a low sting
+  if(MU.nextFx<now)MU.nextFx=now+0.05;
+  while(MU.nextFx<now+LOOK){
+    var r=Math.random();
+    if(r<0.4)muWhisper(MU.nextFx);else if(r<0.75)muCreak(MU.nextFx);else muLowSting(MU.nextFx);
+    MU.nextFx+=MU.outdoor?rf(4,8):rf(6,13);
+  }
   if(MU.tail<3){
     if(MU.nextStep<now)MU.nextStep=now+0.05;
     while(MU.nextStep<now+LOOK){muChaseStep(MU.nextStep,MU.step);MU.nextStep+=CH_STEP;MU.step++;}
   }
   if(MU.chaseOn&&now>=MU.nextSting){muSting(now+0.02);MU.nextSting=now+rf(4.5,7);}
+  if(MU.chaseOn&&now>=MU.nextScreech){muScreech(now+0.02);MU.nextScreech=now+rf(3.4,4.4);}
 }
 // he is after you: in the forest he is lunging, in the house or the street he is chasing, attacking, or close (and you are not hidden)
 function muChasing(){
@@ -629,7 +756,7 @@ function musicFrame(dt){
 // the first touch starts the sound (phones only allow audio after a touch); a touch after the page was hidden brings it back
 function muUnlock(){
   if(!ac){initAudio();return;}
-  if(ac.state==='suspended'&&!document.hidden)ac.resume().catch(function(){});
+  if(ac.state==='suspended'&&!document.hidden&&!paused)ac.resume().catch(function(){});
 }
 function muPause(){if(ac&&ac.state==='running')ac.suspend().catch(function(){});}
 // phones grant the right to play sound when a touch lifts, not when it lands, so unlock on the release
@@ -637,7 +764,7 @@ function muPause(){if(ac&&ac.state==='running')ac.suspend().catch(function(){});
 document.addEventListener('visibilitychange',function(){
   if(!ac)return;
   if(document.hidden)muPause();
-  else if(ac.state==='suspended')ac.resume().catch(function(){});
+  else if(ac.state==='suspended'&&!paused)ac.resume().catch(function(){});
 });
 window.addEventListener('pagehide',muPause);
 
@@ -864,11 +991,42 @@ function reset(){
   goalEl.classList.add('on');
   say('الغابة ساكتة أوي. امشي ناحية النور اللي في الآخر.',4200);
 }
+// ---------- the start menu, the settings and the pause (gear) ----------
+var setL=$('settings'), setBtn=$('setBtn'), backBtn=$('back'), volEl=$('vol'), volVal=$('volVal'), gearBtn=$('gear');
+var paused=false, settingsFrom='menu';
+volEl.value=vol;volVal.textContent=vol;
+volEl.addEventListener('input',function(){setVol(+volEl.value);volVal.textContent=vol;});
+function showSettings(fromGame){
+  settingsFrom=fromGame?'game':'menu';
+  if(fromGame){
+    // pausing: the game stops, the sound goes quiet, and the stick lets go
+    paused=true;running=false;muPause();
+    joyId=null;lookId=null;joy.x=0;joy.y=0;joyEl.hidden=true;
+  } else {
+    titleL.hidden=true;
+  }
+  volEl.value=vol;volVal.textContent=vol;
+  setL.hidden=false;
+}
+function hideSettings(){
+  setL.hidden=true;
+  if(settingsFrom==='game'){
+    paused=false;running=true;
+    if(ac&&ac.state==='suspended')ac.resume().catch(function(){});
+  } else {
+    titleL.hidden=false;
+  }
+}
+setBtn.addEventListener('click',function(){initAudio();showSettings(false);});
+backBtn.addEventListener('click',hideSettings);
+gearBtn.addEventListener('click',function(e){e.stopPropagation();if(!paused&&running)showSettings(true);});
+
 startBtn.addEventListener('click',function(){
   initAudio();
   if(ac&&ac.state==='suspended')ac.resume();
   titleL.classList.add('gone');
   running=true;state='forest';creakT=3;forestT=0;walkT=0;
+  gearBtn.hidden=false;torchBtn.hidden=false;
   goalEl.classList.add('on');
   say('الغابة ساكتة أوي. امشي ناحية النور اللي في الآخر.',4200);
 });
@@ -1017,6 +1175,10 @@ function buildWaiter(tex){
   var geo=new T.PlaneGeometry(FIG_H*asp,FIG_H);geo.translate(0,FIG_H/2,0);
   var mat=new T.MeshLambertMaterial({map:tex,alphaTest:0.25,side:T.DoubleSide,color:0xb9bccb});
   var pic=new T.Mesh(geo,mat);pic.frustumCulled=false;inner.add(pic);
+  // the torch in his hand: a visible beam that goes out toward the camera, tipped a little down
+  // (a cone and a glow only, no extra real light, so the phone keeps to the two spots the scene already has)
+  var hold=new T.Group();hold.position.set(0.3,1.1,0.1);hold.rotation.x=0.12;inner.add(hold);
+  figBeam(hold,0,0,0,8,0.4,0.085);
   WAIT.g=g;WAIT.inner=inner;
 }
 // every frame while outside: he stands and turns to face the camera, with a slow breath and a weight shift
@@ -1379,6 +1541,14 @@ function playFig(name,fade){
   if(pv)pv.fadeOut(fade);
   fig.cur=name;
 }
+// every frame: Rod's torch follows him (same spot and turn), and is lit only while he is out
+function rodTorchSync(){
+  var f=fig;
+  if(!f.rodRoot)return;
+  f.rodRoot.position.copy(f.g.position);f.rodRoot.rotation.y=f.g.rotation.y;
+  f.rodSpot.intensity=f.g.visible?900:0;
+  f.rodCone.visible=f.g.visible;
+}
 function updateFigure(dt){
   var f=fig;
   if(!f.ready)return;
@@ -1507,6 +1677,7 @@ function update(dt){
     else{actBtn.hidden=true;}
   }
   updateGuide();
+  rodTorchSync();
   musicFrame(dt);
 }
 
@@ -1515,7 +1686,7 @@ function frame(ts){
   var t=ts/1000;
   var dt=Math.min(0.05,Math.max(0,t-last));
   last=t;
-  update(dt);
+  if(!paused)update(dt);
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
