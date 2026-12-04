@@ -5,6 +5,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -37,9 +38,22 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(0xFF000000);
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
+        webView.addJavascriptInterface(new HyvAppBridge(), "HyvApp");
         setContentView(webView);
 
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    public class HyvAppBridge {
+        @JavascriptInterface
+        public void exit() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    finish();
+                }
+            });
+        }
     }
 
     private void hideSystemUi() {
