@@ -29,6 +29,7 @@ main{position:fixed;inset:0;margin:0;min-width:0}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:.9rem;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));text-align:center;background:rgba(3,5,4,.66);transition:opacity .9s ease;overflow:hidden}
 .layer.gone{opacity:0;pointer-events:none}
+.layer.plain{background:#000}
 .layer.end{background:rgba(2,3,3,.94);opacity:0;pointer-events:none;transition:opacity 1.2s ease}
 .layer.end.on{opacity:1;pointer-events:auto}
 .big{margin:0;font-size:2.6rem;line-height:1.2;font-weight:700;color:var(--ink);text-shadow:0 2px 18px rgba(0,0,0,.8)}
@@ -60,11 +61,12 @@ main{position:fixed;inset:0;margin:0;min-width:0}
 #hp{left:50%;transform:translateX(-50%);cursor:default;pointer-events:none;border-color:#7a2a2e;color:var(--ink);letter-spacing:.08em}
 .menu{display:flex;flex-direction:column;align-items:center;gap:.8rem;margin:.3rem 0 .2rem}
 .menu .btn{min-width:250px}
-.field{font-size:1.2rem;font-weight:700;color:var(--ink)}
-.vol{width:min(78vw,340px);height:44px;margin:0;accent-color:var(--warm);touch-action:pan-x}
-.chip.round{width:44px;min-width:44px;padding:0;justify-content:center}
-.chip.round svg{width:24px;height:24px}
-#gear{top:calc(60px + env(safe-area-inset-top));inset-inline-end:calc(10px + env(safe-area-inset-right));min-width:44px}
+#exit{top:calc(60px + env(safe-area-inset-top));inset-inline-end:calc(10px + env(safe-area-inset-right));gap:.4rem}
+#exit svg{width:16px;height:16px;flex:none}
+.ask{gap:.7rem}
+.ask .big{font-size:1.5rem}
+.ask .row{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap}
+.ask .btn{min-width:130px;min-height:52px}
 .torch{position:absolute;right:calc(292px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:60px;height:60px;padding:0;border-radius:50%;border:2px solid var(--warm);background:rgba(7,9,10,.9);color:var(--warm);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:0 0 12px rgba(255,178,87,.25)}
 .torch svg{width:30px;height:30px}
 .torch.off{color:var(--muted);border-color:var(--muted);box-shadow:none}
@@ -98,14 +100,14 @@ main{position:fixed;inset:0;margin:0;min-width:0}
     <p class="sub">امشي ناحية النور اللي في الآخر. وخد بالك من الصوت.</p>
     <p class="sub">الجويستيك على الشمال، واسحب على اليمين عشان تبص. الزرار الكبير بيظهر لما تقرب من حاجة تتعمل.</p>
     <div class="menu">
-      <button class="btn start" id="start" type="button">ابدأ اللعب</button>
-      <button class="btn" id="setBtn" type="button">الإعدادات</button>
+      <button class="btn start" id="start" type="button">العب الآن</button>
+      <button class="btn" id="quit" type="button">اخرج من اللعبة</button>
     </div>
-    <p class="small">الصوت بيشتغل أول ما تضغط ابدأ اللعب</p>
+    <p class="small">الصوت بيشتغل أول ما تضغط العب الآن</p>
     <p class="sub" id="deskNote" hidden>اللعبة دي للموبايل بس. افتحها من تليفونك.</p>
   </div>
-  <button class="chip round" id="gear" type="button" aria-label="الإعدادات" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
   <button class="torch" id="torch" type="button" aria-label="الكشاف" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h10v3l-1.5 2v3h-7V7L7 5zM8.5 11h7l1 2v7a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-7zM10 2.5h4V4h-4z"/></svg></button>
+  <button class="chip" id="exit" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg><span>خروج</span></button>
   <div class="cap" id="caption" role="status" aria-live="polite"></div>
   <div class="flash" id="flash"></div>
   <div class="black" id="black"></div>
@@ -122,12 +124,16 @@ main{position:fixed;inset:0;margin:0;min-width:0}
     <p class="small" id="stats">نهاية اللعبة<br>الشخصية: Rod من عالم Ice Scream، شخصية من معجبين للاستخدام غير التجاري (مشروع معجبين، مش للبيع)</p>
     <button class="btn" id="again" type="button">العب تاني</button>
   </div>
-  <div class="layer" id="settings" hidden>
-    <h2 class="big">الإعدادات</h2>
-    <label class="field" for="vol">الصوت العام: <span id="volVal">70</span></label>
-    <input class="vol" id="vol" type="range" min="0" max="100" step="1" value="70">
-    <p class="small">الاختيار بيتحفظ على تليفونك</p>
-    <button class="btn" id="back" type="button">رجوع</button>
+  <div class="layer ask" id="exitAsk" role="dialog" aria-label="تخرج من اللعبة؟" hidden>
+    <h2 class="big">تخرج من اللعبة؟</h2>
+    <div class="row">
+      <button class="btn" id="exitYes" type="button">نعم</button>
+      <button class="btn" id="exitNo" type="button">لا</button>
+    </div>
+  </div>
+  <div class="layer plain" id="closed" role="status" hidden>
+    <p class="sub">تقدر تقفل الصفحة دلوقتي</p>
+    <button class="btn start" id="closedBack" type="button">العب الآن</button>
   </div>
 </div>
 </main>
@@ -489,22 +495,14 @@ var TXT={key:'امسك المفتاح',door:'افتح الباب',locked:'الب
 
 // ---------- sound (WebAudio, made on the start tap) ----------
 var ac=null, master=null, noiseBuf=null, bedG=null;
-// the master volume (0 to 100) from the settings, kept on the phone; 100 is the loudness the game always had
-var VOL_KEY='forest-master-volume', vol=100;
-try{var sv=parseInt(localStorage.getItem(VOL_KEY),10);if(sv>=0&&sv<=100)vol=sv;}catch(err){}
-function volGain(){return vol/100*0.7;}
-// the slider only moves the gain (no storage, no timers); the value is saved once the slider is let go, and when the settings close
-function setVol(v){
-  vol=Math.max(0,Math.min(100,Math.round(v)));
-  if(master&&ac)master.gain.setTargetAtTime(volGain(),ac.currentTime,0.05);
-}
-function saveVol(){try{localStorage.setItem(VOL_KEY,String(vol));}catch(err){}}
+// the master volume is fixed at the loudness the game always had (no settings, nothing saved)
+var MASTER_GAIN=0.7;
 function initAudio(){
   if(ac)return;
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return;
   ac=new AC();
-  master=ac.createGain();master.gain.value=volGain();master.connect(ac.destination);
+  master=ac.createGain();master.gain.value=MASTER_GAIN;master.connect(ac.destination);
   bedG=ac.createGain();bedG.gain.value=1;bedG.connect(master);   // the wind and the drone go through here, so they can fade at the ending
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
   var d=noiseBuf.getChannelData(0);
@@ -984,6 +982,7 @@ function enterRoom(){
 }
 function reset(){
   resetAll();
+  paused=false;torchBtn.hidden=false;exitBtn.hidden=false;
   state='forest';running=true;triggered=false;danger=false;impacted=false;
   yaw=0;pitch=0;px=0;pz=10;bobT=0;walk=0;shake=0;blackT=0;endT=0;walkT=0;forestT=0;
   figPhase='idle';swingT=0;heartT=0;creakT=3;
@@ -996,46 +995,72 @@ function reset(){
   goalEl.classList.add('on');
   say('الغابة ساكتة أوي. امشي ناحية النور اللي في الآخر.',4200);
 }
-// ---------- the start menu, the settings and the pause (gear) ----------
-var setL=$('settings'), setBtn=$('setBtn'), backBtn=$('back'), volEl=$('vol'), volVal=$('volVal'), gearBtn=$('gear');
-var paused=false, settingsFrom='menu';
-volEl.value=vol;volVal.textContent=vol;
-volEl.addEventListener('input',function(){setVol(+volEl.value);volVal.textContent=vol;});
-volEl.addEventListener('change',saveVol);
-function showSettings(fromGame){
-  settingsFrom=fromGame?'game':'menu';
-  if(fromGame){
-    // pausing: the game stops, the sound goes quiet, and the stick lets go
-    paused=true;running=false;muPause();
-    joyId=null;lookId=null;joy.x=0;joy.y=0;joyEl.hidden=true;
-  } else {
-    titleL.hidden=true;
-  }
-  volEl.value=vol;volVal.textContent=vol;
-  setL.hidden=false;
+// ---------- the start menu, the exit button and its confirm ----------
+var exitBtn=$('exit'), exitAsk=$('exitAsk'), exitYes=$('exitYes'), exitNo=$('exitNo');
+var paused=false;
+// the exit button asks first; while the question is up the run stands still, and "لا" carries on from the same spot
+function openExitAsk(){
+  if(paused||!running)return;
+  paused=true;running=false;
+  joyId=null;lookId=null;joy.x=0;joy.y=0;joyEl.hidden=true;
+  exitAsk.hidden=false;
 }
-function hideSettings(){
-  setL.hidden=true;
-  saveVol();
-  if(settingsFrom==='game'){
-    paused=false;running=true;
-    if(ac&&ac.state==='suspended')ac.resume().catch(function(){});
-  } else {
-    titleL.hidden=false;
-  }
+function closeExitAsk(){
+  exitAsk.hidden=true;
+  paused=false;running=true;
+  if(ac&&ac.state==='suspended')ac.resume().catch(function(){});
 }
-setBtn.addEventListener('click',function(){initAudio();showSettings(false);});
-backBtn.addEventListener('click',hideSettings);
-gearBtn.addEventListener('click',function(e){e.stopPropagation();if(!paused&&running)showSettings(true);});
+// "نعم": the run stops for good, the music fades out, the held controls let go, and the start menu comes back.
+// the loop keeps running but does nothing while paused; the next start calls reset(), so no state is left over
+function exitGame(){
+  exitAsk.hidden=true;
+  paused=true;running=false;
+  joyId=null;lookId=null;joy.x=0;joy.y=0;joyEl.hidden=true;
+  clearTimeout(capTimer);capEl.classList.remove('on');
+  flashEl.classList.remove('on');blackEl.classList.remove('on');
+  endL.classList.remove('on');
+  goalEl.classList.remove('on');guideEl.hidden=true;
+  actBtn.hidden=true;lastTarget=null;
+  keyHud.hidden=true;hpEl.hidden=true;
+  setTorch(true);torchBtn.hidden=true;exitBtn.hidden=true;
+  if(MU.out&&ac){
+    var now=ac.currentTime;
+    MU.ended=true;   // the scheduler writes no new notes, and the chase and ambient buses fade
+    MU.chs.gain.setTargetAtTime(0,now,0.3);MU.out.gain.setTargetAtTime(0,now,0.6);bedG.gain.setTargetAtTime(0,now,0.6);
+  }
+  state='title';
+  titleL.classList.remove('gone');
+}
+exitBtn.addEventListener('click',function(e){e.stopPropagation();openExitAsk();});
+exitYes.addEventListener('click',function(e){e.stopPropagation();exitGame();});
+exitNo.addEventListener('click',function(e){e.stopPropagation();closeExitAsk();});
+
+// "اخرج من اللعبة" on the menu: the app's exit hook first, then window.close(), then an Android hook if the page has one.
+// a browser may refuse to close a tab it did not open, so after a moment a plain dark screen says the page can be closed by hand,
+// and its button brings the start menu back
+var quitBtn=$('quit'), closedL=$('closed'), closedBack=$('closedBack');
+function quitGame(){
+  paused=true;running=false;
+  joyId=null;lookId=null;joy.x=0;joy.y=0;joyEl.hidden=true;
+  if(MU.out&&ac){
+    var now=ac.currentTime;
+    MU.ended=true;
+    MU.chs.gain.setTargetAtTime(0,now,0.3);MU.out.gain.setTargetAtTime(0,now,0.6);bedG.gain.setTargetAtTime(0,now,0.6);
+  }
+  try{window.HyvApp && window.HyvApp.exit && window.HyvApp.exit();}catch(e){}
+  try{window.close();}catch(e){}
+  try{if(window.Android&&typeof window.Android.exit==='function')window.Android.exit();}catch(e){}
+  setTimeout(function(){titleL.classList.add('gone');closedL.hidden=false;},400);
+}
+quitBtn.addEventListener('click',function(e){e.stopPropagation();quitGame();});
+closedBack.addEventListener('click',function(e){e.stopPropagation();closedL.hidden=true;titleL.classList.remove('gone');});
 
 startBtn.addEventListener('click',function(){
   initAudio();
   if(ac&&ac.state==='suspended')ac.resume();
   titleL.classList.add('gone');
-  running=true;state='forest';creakT=3;forestT=0;walkT=0;
-  gearBtn.hidden=false;torchBtn.hidden=false;
-  goalEl.classList.add('on');
-  say('الغابة ساكتة أوي. امشي ناحية النور اللي في الآخر.',4200);
+  // every start is a fresh game, through the same reset the play-again button uses
+  reset();
 });
 againBtn.addEventListener('click',function(){reset();});
 
@@ -1653,6 +1678,7 @@ function update(dt){
   if(state==='house'||state==='outside')houseUpdate(dt);
   goalAndHp();
   if(state==='ending'){
+    exitBtn.hidden=true;
     endT+=dt;
     if(endT>1.3&&!endL.classList.contains('on')){
       endL.classList.add('on');
@@ -1688,14 +1714,14 @@ function update(dt){
   musicFrame(dt);
 }
 
-// one loop for the whole session: it never starts a second one. While the game is paused or the settings are open, the scene
+// one loop for the whole session: it never starts a second one. While the game is paused or the exit question is up, the scene
 // is not updated, and it is drawn only four times a second, so the canvas stays valid when the phone turns
 var last=performance.now()/1000, idleT=0;
 function frame(ts){
   var t=ts/1000;
   var dt=Math.min(0.05,Math.max(0,t-last));
   last=t;
-  if(!paused&&setL.hidden){update(dt);renderer.render(scene,camera);idleT=0;}
+  if(!paused){update(dt);renderer.render(scene,camera);idleT=0;}
   else{idleT+=dt;if(idleT>=0.25){idleT=0;renderer.render(scene,camera);}}
   requestAnimationFrame(frame);
 }
