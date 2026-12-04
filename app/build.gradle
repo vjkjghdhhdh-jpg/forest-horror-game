@@ -10,8 +10,8 @@ android {
         applicationId 'com.forestgame.app'
         minSdk 21
         targetSdk 34
-        versionCode 1007
-        versionName '1007'
+        versionCode 1008
+        versionName '1008'
     }
 
     buildTypes {
