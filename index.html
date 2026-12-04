@@ -5944,10 +5944,13 @@ var STORY=[
   'أبويا كان ساكن في البيت اللي في آخر الغابة. من تلات أيام اختفى.',
   'سايب ورقة على الترابيزة مكتوب فيها: ماتنزلش تحت.',
   'أنا جيت أدور عليه. دخلت الغابة، ولقيت البيت، ونزلت تحت. ومن ساعتها وأنا بسمع خطوات ورايا.',
+  'أبويا اتخطف، ولقيته محبوس في زنزانة في آخر الغابة، جنب الكوخ.',
+  'مفتاح الزنزانة موجود في الكوخ اللي جنبها. دور عليه الأول، وبعدين روحله.',
   'Rod شخصية من عالم Ice Scream، ومشروع المعجبين ده للاستخدام غير التجاري ومش للبيع. هو اللي بيحمل الكشاف في الغابة.',
   'الهدف: ادور على المفاتيح في البيت، وتفتح الباب الأحمر، وتطلع من الأوضة اللي فيها الميه، وتجري للعربية قبل الصبح.',
   'امشي بهدوء، وخد بالك من الصوت. ولو قربت من حاجة، الزرار الكبير هيظهر. ولو لأ.. متبصش ورا.'
 ];
+var STORY_CLIP=[0,1,2,null,null,3,4,5];
 var storyIdx=0,storyFull='',storyTimer=0,storyTok=0,storyAdvTimer=0;
 // the story voice: one Charon clip per slide (mp3, inlined). they are decoded once, when the audio starts, and played through the
 // audio context, so a clip starts on the same tap as the music; while a clip plays, the music sits quiet under it
@@ -6017,14 +6020,15 @@ function storyShow(i,wait){
   }
   var tok=storyTok;
   // the clips decode in the background, right after the first tap: a slide waits up to 1.5 s for its own clip, so it is not left silent
-  if(narReady&&narOn&&narBufs[i]===undefined&&wait<30){
+  var cl=STORY_CLIP[i];
+  if(narReady&&narOn&&cl!=null&&narBufs[cl]===undefined&&wait<30){
     storyAdvTimer=setTimeout(function(){storyAdvTimer=0;if(tok===storyTok)storyShow(i,wait+1);},50);
     return;
   }
   var n=0;storyTxt.textContent='';
   storyCount.textContent=(i+1)+' / '+STORY.length;
   storyNext.textContent=(i===STORY.length-1)?'ابدأ':'التالي';
-  var dur=narPlay(i,tok);
+  var dur=cl!=null?narPlay(cl,tok):0;
   // with a voice the letters keep pace with it (the line is complete a little before the clip ends); without one, the usual pace
   var step=dur>0?Math.max(30,Math.min(200,dur*900/storyFull.length)):38;
   // typewriter: letters appear one by one, a tap finishes the line
@@ -6048,8 +6052,12 @@ startBtn.addEventListener('click',function(){
 });
 storyNext.addEventListener('click',function(e){
   e.stopPropagation();
-  // a tap stops the voice and any move on that was waiting
-  narStop();storyTok++;clearTimeout(storyAdvTimer);storyAdvTimer=0;
+  // a voice that is still playing is never cut by a tap: the tap only shows the whole line; the story moves on when the voice ends
+  if(narSrc){
+    if(storyTimer){clearInterval(storyTimer);storyTimer=0;storyTxt.textContent=storyFull;}
+    return;
+  }
+  storyTok++;clearTimeout(storyAdvTimer);storyAdvTimer=0;
   if(storyIdx>=STORY.length-1){storyStart();return;}
   storyShow(storyIdx+1);
 });
@@ -6245,18 +6253,31 @@ var PF_LINES=[
 var PF_FREED={clip:9,t:'أبوك: خرجت! الحمد لله. يلا بينا من هنا.'};
 var PKEY={g:null,beam:null,glow:null};
 function fatherLine(k){
-  if(k>=PF_LINES.length){PF.talkIdx=-1;return;}
+  // during the ending the narration owns the sound: no more father lines
+  if(state==='ending'||k>=PF_LINES.length){PF.talkIdx=-1;return;}
   PF.started=true;PF.talkIdx=k;
   var dur=narPlay(PF_LINES[k].clip,-1);
   PF.talkLeft=(dur>0?dur:3.5)+0.5;
   say(PF_LINES[k].t,PF.talkLeft*1000);
 }
 function freeFather(){
+  if(state==='ending')return;
   PF.freed=true;PF.talkIdx=-1;PF.walkT=0;PF.block.on=false;
   creak(2.0,90,150,0.06);
   var dur=narPlay(PF_FREED.clip,-1);
   PF.freeLeft=(dur>0?dur:3.5)+0.8;
   say(PF_FREED.t,PF.freeLeft*1000);
+}
+// a keyed Rod picture on a group, loaded once: the same billboard that Rod and the car-side man use
+function rodPicOn(parent,h,tint){
+  if(!ROD_PNG)return;
+  new T.TextureLoader().load(ROD_PNG,function(tex0){
+    var tex=keyRod(tex0.image);
+    var asp=tex.image.width/tex.image.height;
+    var geo=new T.PlaneGeometry(h*asp,h);geo.translate(0,h/2,0);
+    var mat=new T.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.05,side:T.DoubleSide,color:tint});
+    var pic=new T.Mesh(geo,mat);pic.frustumCulled=false;parent.add(pic);
+  });
 }
 (function buildPrison(){
   var g=exitG;
@@ -6283,13 +6304,8 @@ function freeFather(){
   // the father: a plain figure of boxes and a ball, standing in the cell
   var fg=new T.Group();fg.position.set(PCELL.x,0,PCELL.z);g.add(fg);
   PF.g=fg;
-  bx(fg,0.2,0.85,0.22,fP,-0.12,0.425,0);
-  bx(fg,0.2,0.85,0.22,fP,0.12,0.425,0);
-  bx(fg,0.56,0.8,0.3,fJ,0,1.2,0);
-  bx(fg,0.14,0.7,0.16,fJ,-0.36,1.15,0);
-  bx(fg,0.14,0.7,0.16,fJ,0.36,1.15,0);
-  var head=new T.Mesh(new T.SphereGeometry(0.17,8,6),fS);head.position.set(0,1.72,0);fg.add(head);
-  bx(fg,0.36,0.08,0.34,fH,0,1.87,0);
+  // the Rod picture (keyed to real alpha by keyRod), the same billboard as Rod, a little dimmer: FIG_H tall, feet on the ground
+  rodPicOn(fg,FIG_H,0x8a8f9c);
   PF.glow=halo(fg,0,1.2,-0.5,1.8,[[0,'rgba(255,214,160,1)'],[0.35,'rgba(255,160,90,0.4)'],[1,'rgba(255,120,60,0)']],0.6);
   // the hut: walls with a gap on the side facing the path, a roof, and a table with the cell key on it
   var hx=PHUT.x,hz=PHUT.z;
