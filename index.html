@@ -6632,8 +6632,9 @@ function startHouse(){
 function enterOutside(x,z,yw){
   state='outside';showWorld('outside');
   px=x;pz=z;yaw=yw;pitch=0;stage3T=0;hidden=false;
-  // the chaser goes back to the house at the street and leaves you alone; the chase voice keeps going past the street until the ending
-  // (chase loop keeps going past the street: it is stopped only at the ending)
+  // the chase voice stops at the street (build 1016): it stays off through the street and the car until the ending
+  // the chaser goes back to the house at the street and leaves you alone
+  chaseLoopStop();
   deactivateKiller();
 }
 function toOutside(){
